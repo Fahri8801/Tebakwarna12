@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tebak Warna | FAHRIDEV</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            background-color: #F7F8FA;
+            padding: 20px;
+            text-align: center;
+        }
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #7928CA 0%, #FF0080 100%);
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+        }
+
+        /* === PILIHAN LEVEL === */
+        .pilih-level {
+            margin: 15px 0;
+        }
+        .btn-level {
+            padding: 8px 20px;
+            margin: 0 5px;
+            border: none;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .mudah { background: #00E096; color: white; }
+        .normal { background: #FF9500; color: white; }
+        .hard { background: #F53F3F; color: white; }
+        .aktif { transform: scale(1.15); box-shadow: 0 3px 8px rgba(0,0,0,0.2); }
+
+        .kartu {
+            background: white;
+            border-radius: 30px;
+            padding: 30px;
+            max-width: 400px;
+            margin: 20px auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        h2 {
+            font-size: 2.5rem;
+            color: #7928CA;
+            margin: 20px 0;
+        }
+        #pilihanWarna {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 30px 0;
+            min-height: 200px;
+        }
+        .kotak-warna {
+            width: 120px;
+            height: 120px;
+            border-radius: 20px;
+            border: 4px solid white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: 0.3s;
+            margin: auto;
+        }
+        .kotak-warna:hover {
+            transform: scale(1.05);
+        }
+        .info {
+            display: flex;
+            justify-content: space-between;
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 15px;
+        }
+        .skor, .waktu {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+        .skor { color: #7928CA; }
+        .waktu { color: #F53F3F; }
+        #pesan {
+            padding: 10px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-weight: bold;
+            display: none;
+        }
+        button {
+            background: linear-gradient(135deg, #7928CA 0%, #FF0080 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🎨 TEBAK WARNA</h1>
+    <p>Dibuat oleh FAHRIDEV</p>
+
+    <!-- === PILIH LEVEL === -->
+    <div class="pilih-level">
+        <button class="btn-level mudah aktif" onclick="gantiLevel('mudah')">MUDAH</button>
+        <button class="btn-level normal" onclick="gantiLevel('normal')">NORMAL</button>
+        <button class="btn-level hard" onclick="gantiLevel('hard')">HARD</button>
+    </div>
+
+    <div class="kartu">
+        <h2 id="namaWarna">WARNA</h2>
+        <p>Pilih kotak sesuai tulisan di atas!</p>
+
+        <div id="pilihanWarna"></div>
+
+        <div class="info">
+            <div>
+                <p>SKOR</p>
+                <div id="skor" class="skor">0</div>
+            </div>
+            <div>
+                <p>WAKTU</p>
+                <div id="waktu" class="waktu">60</div>
+            </div>
+        </div>
+
+        <div id="pesan"></div>
+    </div>
+
+    <button id="tombolMulai" onclick="mulaiGame()">🚀 MULAI PERMAINAN</button>
+    <p style="margin-top: 20px; color: #999; font-size: 0.8rem;">© 2026 FAHRIDEV</p>
+
+    <script>
+        // ✅ 16 DAFTAR WARNA LENGKAP & BERMACAM-MACAM
+        const daftarWarna = [
+            { nama: "MERAH", kode: "#FF3B30" },
+            { nama: "HIJAU", kode: "#34C759" },
+            { nama: "BIRU", kode: "#007AFF" },
+            { nama: "KUNING", kode: "#FFCC00" },
+            { nama: "UNGU", kode: "#AF52DE" },
+            { nama: "ORANYE", kode: "#FF9500" },
+            { nama: "JINGGA", kode: "#FF2D55" },
+            { nama: "BIRU MUDA", kode: "#5AC8FA" },
+            { nama: "COKLAT", kode: "#A25924" },
+            { nama: "ABU-ABU", kode: "#8E8E93" },
+            { nama: "HIJAU TUA", kode: "#008060" },
+            { nama: "UNGU TUA", kode: "#5E35B5" },
+            { nama: "MERAH MUDA", kode: "#FF6B6B" },
+            { nama: "HIJAU MUDA", kode: "#86E27C" },
+            { nama: "BIRU TUA", kode: "#004E98" },
+            { nama: "KUNING TUA", kode: "#E6B800" }
+        ];
+
+        // VARIABEL UTAMA
+        let skor = 0;
+        let sisaWaktu = 60; // ✅ WAKTU 1 MENIT
+        let intervalTimer;
+        let warnaBenar;
+        let level = "mudah"; // Default
+
+        const elNamaWarna = document.getElementById('namaWarna');
+        const elPilihanWarna = document.getElementById('pilihanWarna');
+        const elSkor = document.getElementById('skor');
+        const elWaktu = document.getElementById('waktu');
+        const elPesan = document.getElementById('pesan');
+        const elTombol = document.getElementById('tombolMulai');
+
+        // ✅ GANTI LEVEL
+        function gantiLevel(pilih) {
+            level = pilih;
+            // Hapus kelas aktif
+            document.querySelectorAll('.btn-level').forEach(btn => btn.classList.remove('aktif'));
+            // Tambah aktif ke yang dipilih
+            event.target.classList.add('aktif');
+        }
+
+        // ✅ MULAI PERMAINAN
+        function mulaiGame() {
+            skor = 0;
+            sisaWaktu = 60;
+            elSkor.innerText = skor;
+            elWaktu.innerText = sisaWaktu;
+            elPesan.style.display = 'none';
+            elTombol.style.display = 'none';
+
+            clearInterval(intervalTimer);
+            intervalTimer = setInterval(() => {
+                sisaWaktu--;
+                elWaktu.innerText = sisaWaktu;
+                if (sisaWaktu <= 0) {
+                    clearInterval(intervalTimer);
+                    akhirGame();
+                }
+            }, 1000);
+
+            tampilkanSoal();
+        }
+
+        // ✅ TAMPILKAN SOAL - SELALU 4 KOTAK
+        function tampilkanSoal() {
+            warnaBenar = daftarWarna[Math.floor(Math.random() * daftarWarna.length)];
+            elNamaWarna.innerText = warnaBenar.nama;
+
+            // ✅ SELALU 4 KOTAK PILIHAN DI SEMUA LEVEL
+            let pilihan = [warnaBenar];
+
+            // ⚙️ LOGIKA LEVEL:
+            if (level === "mudah") {
+                // Warna beda jauh
+                while (pilihan.length < 4) {
+                    let acak = daftarWarna[Math.floor(Math.random() * daftarWarna.length)];
+                    if (!pilihan.includes(acak) && acak.nama !== warnaBenar.nama) pilihan.push(acak);
+                }
+            }
+            if (level === "normal") {
+                // Warna agak mirip
+                let grup = warnaBenar.nama.split(' ')[0]; // ambil kata depan
+                while (pilihan.length < 4) {
+                    let acak = daftarWarna[Math.floor(Math.random() * daftarWarna.length)];
+                    if (!pilihan.includes(acak) && acak.nama.startsWith(grup) === false) pilihan.push(acak);
+                }
+            }
+            if (level === "hard") {
+                // Warna sangat mirip / satu keluarga warna
+                let grup = warnaBenar.nama.split(' ')[0];
+                while (pilihan.length < 4) {
+                    let acak = daftarWarna[Math.floor(Math.random() * daftarWarna.length)];
+                    if (!pilihan.includes(acak) && acak.nama.startsWith(grup) || acak.nama.includes(grup)) pilihan.push(acak);
+                }
+            }
+
+            pilihan.sort(() => Math.random() - 0.5);
+
+            // ✅ GAMBAR 4 KOTAK WARNA SELALU
+            elPilihanWarna.innerHTML = '';
+            pilihan.forEach(item => {
+                const kotak = document.createElement('div');
+                kotak.className = 'kotak-warna';
+                kotak.style.background = item.kode;
+                kotak.onclick = () => cekJawaban(item);
+                elPilihanWarna.appendChild(kotak);
+            });
+        }
+
+        // ✅ CEK JAWABAN
+        function cekJawaban(pilihanUser) {
+            if (sisaWaktu <= 0) return;
+
+            if (pilihanUser === warnaBenar) {
+                skor += 10;
+                tampilkanPesan("✅ BENAR! +10 Poin", "#00E096");
+            } else {
+                skor = Math.max(0, skor - 5);
+                tampilkanPesan("❌ SALAH! -5 Poin", "#F53F3F");
+            }
+
+            elSkor.innerText = skor;
+            setTimeout(tampilkanSoal, 400);
+        }
+
+        // ✅ TAMPILKAN PESAN
+        function tampilkanPesan(teks, warna) {
+            elPesan.innerText = teks;
+            elPesan.style.background = warna + "20";
+            elPesan.style.color = warna;
+            elPesan.style.border = `2px solid ${warna}`;
+            elPesan.style.display = 'block';
+            setTimeout(() => elPesan.style.display = 'none', 1500);
+        }
+
+        // ✅ AKHIR PERMAINAN
+        function akhirGame() {
+            tampilkanPesan(`⏰ WAKTU HABIS! Skor Akhir: ${skor}`, "#7928CA");
+            elTombol.innerText = "🔄 MAIN LAGI";
+            elTombol.style.display = 'block';
+        }
+    </script>
+
+</body>
+</html>
